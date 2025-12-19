@@ -1,50 +1,51 @@
-\# Payments.Idempotency
+# Payments Idempotency Demo
 
+This project demonstrates a clean, testable implementation of **idempotent payment processing** using **ASP.NET Core (.NET 9)**, SOLID principles, and unit testing.
 
+The goal of this project is not to be a full payment system, but to clearly show:
+- how idempotency can be implemented correctly
+- how responsibilities are separated and testable
+- how behavior is validated via unit tests
+- how OpenAPI can be used without Swagger UI
 
-A minimal .NET 9 Web API demonstrating an idempotency pattern for payment workflows.
+---
 
+## Key Concepts Demonstrated
 
+- **Idempotent request handling**
+  - Repeated requests with the same idempotency key return the same result
+  - Prevents double-processing or double-charging
+- **SOLID design**
+  - Clear separation between orchestration, validation, idempotency storage, and infrastructure
+- **Deterministic unit tests**
+  - Fakes used for time and ID generation
+  - No reliance on system clock or randomness
+- **Minimal API + OpenAPI**
+  - OpenAPI contract is generated automatically
+  - Swagger UI is intentionally **not included**
 
-\## Purpose
+---
 
-This service is intended as a demo project to show how idempotent request handling
+## Why No Swagger UI?
 
-can be implemented in a modern .NET microservice.
+This project uses **OpenAPI generation only**, without Swagger UI.
 
+OpenAPI provides the **API contract** (schemas, endpoints, request/response shapes), which can be consumed by:
+- client SDK generators
+- Postman / Insomnia
+- API gateways
+- documentation tooling
 
+Swagger UI is just one optional viewer for OpenAPI.  
+For this demo, interaction is intentionally done via **unit tests** and **curl/CLI examples** to keep the surface area minimal and focused.
 
-\## Tech
+The OpenAPI document is available at:
+/openapi/v1.json
 
-\- .NET 9
-
-\- ASP.NET Core Minimal API
-
-\- OpenAPI (spec generation only; no UI yet)
-
-\- xUnit (tests)
-
-
-
-\## Structure
-
-\- src/Payments.Idempotency.Api – API project
-
-\- tests/Payments.Idempotency.Tests – tests
-
-
-
-\## Run locally
-
-
+## Running the API
 
 From the repository root:
 
-
-
-```powershell
-
-dotnet run --project .\\src\\Payments.Idempotency.Api
-
-
+```bash
+dotnet run --project src/Payments.Idempotency.Api
 

@@ -55,6 +55,12 @@ app.MapPost("/payments", (PaymentRequest request, IPaymentProcessor processor) =
             statusCode: StatusCodes.Status400BadRequest);
     }
 })
-.WithName("ProcessPayment");
+.WithName("ProcessPayment")
+   .WithOpenApi(op =>
+   {
+       op.Summary = "Processes a payment request with idempotency support";
+       op.Description = "Repeated requests with the same idempotency key return the same result.";
+       return op;
+   });
 
 app.Run();
