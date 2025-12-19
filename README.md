@@ -45,7 +45,21 @@ The OpenAPI document is available at:
 ## Running the API
 
 From the repository root:
-
-```bash
+```
 dotnet run --project src/Payments.Idempotency.Api
+```
+From Powershell:
+```
+curl -X POST http://localhost:5015/payments \
+  -H "Content-Type: application/json" \
+  -d '{
+    "idempotencyKey": "abc-123",
+    "accountId": "acct1",
+    "amount": 10.25,
+    "paymentMethod": "CreditCard"
+  }'
+```
+
+## Running Unit Tests
+dotnet test
 
