@@ -1,41 +1,60 @@
+using System.ComponentModel.DataAnnotations;
+using Payments.Idempotency.Api.Models;
+using Payments.Idempotency.Api.Services;
+using Payments.Idempotency.Api.Services.Idempotency;
+using Payments.Idempotency.Api.Services.Infrastructure;
+using Payments.Idempotency.Api.Services.Payments;
+using Payments.Idempotency.Api.Services.Validation;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+// OpenAPI (ASP.NET Core .NET 9 minimal OpenAPI)
 builder.Services.AddOpenApi();
+
+// ===== DI registrations =====
+
+// Cross-cutting services
+builder.Services.AddSingleton<IClock, SystemClock>();
+builder.Services.AddSingleton<ITransactionIdGenerator, GuidTransactionIdGenerator>();
+builder.Services.AddSingleton<IPaymentRequestValidator, DataAnnotationsPaymentRequestValidator>();
+
+// Idempotency store (in-memory for now)
+var entryTimeToLive = TimeSpan.FromSeconds(5);  // in PROD code, I would make this configurable
+builder.Services.AddSingleton<IIdempotencyStore>(sp =>
+    new InMemoryIdempotencyStore(
+        entryTimeToLive,
+        sp.GetRequiredService<IClock>()));
+
+// Orchestrator/service
+builder.Services.AddScoped<IPaymentProcessor, PaymentProcessor>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+// Health check endpoint
+app.MapGet("/health", () => Results.Ok(new { status = "Healthy" }))
+   .WithName("Health");
 
-var summaries = new[]
+// Payment endpoint (demo)
+app.MapPost("/payments", (PaymentRequest request, IPaymentProcessor processor) =>
 {
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
+    try
+    {
+        var response = processor.ProcessPayment(request);
+        return Results.Ok(response);
+    }
+    catch (ValidationException ex)
+    {
+        return Results.Problem(
+            title: "Validation failed",
+            detail: ex.Message,
+            statusCode: StatusCodes.Status400BadRequest);
+    }
 })
-.WithName("GetWeatherForecast");
+.WithName("ProcessPayment");
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
